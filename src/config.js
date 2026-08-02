@@ -11,23 +11,34 @@ const DEFAULTS = {
 
 const VALID_TYPE = /^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$/i;
 
-export function buildPaths(types) {
+function pathsForType(type) {
+  const typeLabel = type ?? "shared";
+  const srcPathPrefix = type ? `${type}/` : "";
+  const destPathSuffix = type ? `/${type}` : "";
+
   const paths = [
-    { src: "steering", dest: ".kiro/steering", label: "Steering (shared)", type: "shared", ext: ".md" },
-    { src: "skills", dest: ".kiro/skills", label: "Skills (shared)", type: "shared", ext: ".md" },
-    { src: "hooks", dest: ".kiro/hooks", label: "Hooks (shared)", type: "shared", ext: ".kiro.hook" },
+    { src: `${srcPathPrefix}steering`, dest: `.kiro/steering${destPathSuffix}`, label: `Steering (${typeLabel})`, type: typeLabel, ext: [".md"] },
+    { src: `${srcPathPrefix}skills`, dest: ".kiro/skills", label: `Skills (${typeLabel})`, type: typeLabel, ext: [".md"] },
+    { src: `${srcPathPrefix}agents`, dest: `.kiro/agents${destPathSuffix}`, label: `Custom Agents (${typeLabel})`, type: typeLabel, ext: [".md"] },
   ];
+
+  // Hooks are project-level only, not type-specific
+  if (!type) {
+    paths.push({ src: "hooks", dest: ".kiro/hooks", label: "Hooks (shared)", type: "shared", ext: [".kiro.hook", ".json"] });
+  }
+
+  return paths;
+}
+
+export function buildPaths(types) {
+  const paths = pathsForType(null);
 
   for (const type of types) {
     if (type && type !== "default") {
       if (!VALID_TYPE.test(type)) {
         throw new Error(`Invalid type name: "${type}". Use only letters, numbers, hyphens, dots, and underscores.`);
       }
-      paths.push(
-        { src: `${type}/steering`, dest: `.kiro/steering/${type}`, label: `Steering (${type})`, type, ext: ".md" },
-        { src: `${type}/skills`, dest: ".kiro/skills", label: `Skills (${type})`, type, ext: ".md" },
-        { src: `${type}/hooks`, dest: `.kiro/hooks/${type}`, label: `Hooks (${type})`, type, ext: ".kiro.hook" },
-      );
+      paths.push(...pathsForType(type));
     }
   }
 
