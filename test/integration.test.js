@@ -35,9 +35,8 @@ async function fileExists(p) {
  *   hooks/lint-on-save.kiro.hook
  *   python/steering/python-rules.md
  *   python/skills/pytest/SKILL.md
- *   python/hooks/run-pytest.kiro.hook
- *   python/hooks/run-pytest.json
  *   cdk/steering/construct-patterns.md
+ *   cdk/agents/cdk-agent.md
  */
 async function setupFixtures() {
   testDir = join(tmpdir(), `dotkiro-int-${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -61,8 +60,6 @@ async function setupFixtures() {
     "hooks/lint-on-save.kiro.hook": '{"name":"Lint on Save","version":"1.0.0","when":{"type":"fileEdited","patterns":["*.ts"]},"then":{"type":"runCommand","command":"npm run lint"}}',
     "python/steering/python-rules.md": "# Python Rules\nUse type hints.",
     "python/skills/pytest/SKILL.md": "# Pytest Skill",
-    "python/hooks/run-pytest.kiro.hook": '{"name":"Run Pytest","version":"1.0.0","when":{"type":"fileEdited","patterns":["*.py"]},"then":{"type":"runCommand","command":"pytest"}}',
-    "python/hooks/run-pytest.json": '{"version":"v1","hooks":[{"name":"Run Pytest","trigger":"PostFileSave","description":"Runs pytest when a Python file is saved","matcher":"\\\\\\\\.py$","action":{"type":"command","command":"pytest"}}]}',
     "cdk/steering/construct-patterns.md": "# CDK Patterns",
     "cdk/agents/cdk-agent.md": "---\ndescription: Infrastructure as Code (AWS CDK) development agent\ntools: [read, write, shell, web]\n---\n\nYou are an AWS CDK infrastructure-as-code specialist working in TypeScript.\n\n"
   };
@@ -427,59 +424,28 @@ describe("hooks (integration)", () => {
     expect(content).toContain("Lint on Save");
   });
 
-  it("syncs type-specific hooks into .kiro/hooks/<type>/", async () => {
+  it("hooks are only synced at the shared level, not per type", async () => {
     const config = await loadConfig({ repo: bareRepo, branch: "main" }, ["python"]);
     await init(config);
 
+    // shared hook is present
     expect(await fileExists(join(projectDir, ".kiro/hooks/lint-on-save.kiro.hook"))).toBe(true);
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.kiro.hook"))).toBe(true);
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.json"))).toBe(true);
 
-    const content = await readFile(join(projectDir, ".kiro/hooks/run-pytest.kiro.hook"), "utf-8");
-    expect(content).toContain("Run Pytest");
+    // no type-specific hooks directory
+    expect(await fileExists(join(projectDir, ".kiro/hooks/python"))).toBe(false);
   });
 
-  it("hooks are tracked in the manifest", async () => {
+  it("hooks are tracked in the manifest under shared only", async () => {
     const config = await loadConfig({ repo: bareRepo, branch: "main" }, ["python"]);
     await init(config);
 
     const manifest = await readManifest(projectDir);
     const sharedFiles = manifest.shared;
-    const pythonFiles = manifest.python;
 
     expect(sharedFiles.some((f) => f.includes("lint-on-save.kiro.hook"))).toBe(true);
-    expect(pythonFiles.some((f) => f.includes("run-pytest.kiro.hook"))).toBe(true);
-  });
-
-  it("add syncs type-specific hooks without touching shared hooks", async () => {
-    const initConfig = await loadConfig({ repo: bareRepo, branch: "main" }, []);
-    await init(initConfig);
-
-    const sharedHookBefore = await readFile(join(projectDir, ".kiro/hooks/lint-on-save.kiro.hook"), "utf-8");
-
-    const addConfig = await loadConfig({ repo: bareRepo, branch: "main" }, ["python"]);
-    await add(addConfig);
-
-    // shared hook unchanged
-    const sharedHookAfter = await readFile(join(projectDir, ".kiro/hooks/lint-on-save.kiro.hook"), "utf-8");
-    expect(sharedHookAfter).toBe(sharedHookBefore);
-
-    // type hook added
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.kiro.hook"))).toBe(true);
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.json"))).toBe(true);
-  });
-
-  it("remove cleans up type-specific hooks", async () => {
-    const config = await loadConfig({ repo: bareRepo, branch: "main" }, ["python"]);
-    await init(config);
-
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.json"))).toBe(true);
-
-    await remove(["python"]);
-
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.kiro.hook"))).toBe(false);
-    // shared hook still there
-    expect(await fileExists(join(projectDir, ".kiro/hooks/lint-on-save.kiro.hook"))).toBe(true);
+    // no hooks in python manifest
+    const pythonFiles = manifest.python;
+    expect(pythonFiles.every((f) => !f.includes("hooks"))).toBe(true);
   });
 
   it("remove all cleans up all hooks", async () => {
@@ -489,6 +455,5 @@ describe("hooks (integration)", () => {
     await remove([]);
 
     expect(await fileExists(join(projectDir, ".kiro/hooks/lint-on-save.kiro.hook"))).toBe(false);
-    expect(await fileExists(join(projectDir, ".kiro/hooks/run-pytest.kiro.hook"))).toBe(false);
   });
 });

@@ -16,12 +16,18 @@ function pathsForType(type) {
   const srcPathPrefix = type ? `${type}/` : "";
   const destPathSuffix = type ? `/${type}` : "";
 
-  return [
+  const paths = [
     { src: `${srcPathPrefix}steering`, dest: `.kiro/steering${destPathSuffix}`, label: `Steering (${typeLabel})`, type: typeLabel, ext: [".md"] },
     { src: `${srcPathPrefix}skills`, dest: ".kiro/skills", label: `Skills (${typeLabel})`, type: typeLabel, ext: [".md"] },
-    { src: `${srcPathPrefix}hooks`, dest: `.kiro/hooks`, label: `Hooks (${typeLabel})`, type: typeLabel, ext: [".kiro.hook", ".json"] },
     { src: `${srcPathPrefix}agents`, dest: `.kiro/agents${destPathSuffix}`, label: `Custom Agents (${typeLabel})`, type: typeLabel, ext: [".md"] },
   ];
+
+  // Hooks are project-level only, not type-specific
+  if (!type) {
+    paths.push({ src: "hooks", dest: ".kiro/hooks", label: "Hooks (shared)", type: "shared", ext: [".kiro.hook", ".json"] });
+  }
+
+  return paths;
 }
 
 export function buildPaths(types) {

@@ -11,19 +11,20 @@ import { buildPaths, loadConfig, updateDotkirorc } from "../src/config.js";
 // ─── buildPaths ─────────────────────────────────────────────────────────────
 
 describe("buildPaths", () => {
-  it("returns shared steering + skills + hooks when no types given", () => {
+  it("returns shared steering + skills + agents + hooks when no types given", () => {
     const paths = buildPaths([]);
     expect(paths).toEqual([
       { src: "steering", dest: ".kiro/steering", label: "Steering (shared)", type: "shared", ext: [".md"] },
       { src: "skills", dest: ".kiro/skills", label: "Skills (shared)", type: "shared", ext: [".md"] },
-      { src: "hooks", dest: ".kiro/hooks", label: "Hooks (shared)", type: "shared", ext: [".kiro.hook", ".json"] },
       { src: "agents", dest: ".kiro/agents", label: "Custom Agents (shared)", type: "shared", ext: [".md"] },
+      { src: "hooks", dest: ".kiro/hooks", label: "Hooks (shared)", type: "shared", ext: [".kiro.hook", ".json"] },
     ]);
   });
 
-  it("adds type-specific paths for each type", () => {
+  it("adds type-specific paths for each type (no hooks)", () => {
     const paths = buildPaths(["python"]);
-    expect(paths).toHaveLength(8);
+    // 4 shared + 3 per type (steering, skills, agents — no hooks)
+    expect(paths).toHaveLength(7);
     expect(paths[4]).toEqual({
       src: "python/steering",
       dest: ".kiro/steering/python",
@@ -39,13 +40,6 @@ describe("buildPaths", () => {
       ext: [".md"],
     });
     expect(paths[6]).toEqual({
-      src: "python/hooks",
-      dest: ".kiro/hooks",
-      label: "Hooks (python)",
-      type: "python",
-      ext: [".kiro.hook", ".json"],
-    });
-    expect(paths[7]).toEqual({
       src: "python/agents",
       dest: ".kiro/agents/python",
       label: "Custom Agents (python)",
@@ -56,16 +50,16 @@ describe("buildPaths", () => {
 
   it("handles multiple types", () => {
     const paths = buildPaths(["python", "cdk"]);
-    // 4 shared + 4 per type × 2 types = 12
-    expect(paths).toHaveLength(12);
+    // 4 shared + 3 per type × 2 types = 10
+    expect(paths).toHaveLength(10);
     const types = paths.map((p) => p.type);
-    expect(types).toEqual(["shared", "shared", "shared", "shared", "python", "python", "python", "python", "cdk", "cdk", "cdk", "cdk"]);
+    expect(types).toEqual(["shared", "shared", "shared", "shared", "python", "python", "python", "cdk", "cdk", "cdk"]);
   });
 
   it("skips empty string and 'default' types", () => {
     const paths = buildPaths(["", "default", "python"]);
-    // only shared (4) + python (4)
-    expect(paths).toHaveLength(8);
+    // only shared (4) + python (3)
+    expect(paths).toHaveLength(7);
     expect(paths.every((p) => p.type === "shared" || p.type === "python")).toBe(true);
   });
 
@@ -98,14 +92,14 @@ describe("buildPaths", () => {
     );
   });
 
-  it("adds exactly 4 paths per non-empty, non-default type", () => {
+  it("adds exactly 3 paths per non-empty, non-default type", () => {
     fc.assert(
       fc.property(
         fc.array(fc.stringMatching(/^[a-z][a-z0-9-]{0,9}[a-z0-9]$/).filter((s) => s !== "default"), { maxLength: 10 }),
         (types) => {
           const paths = buildPaths(types);
-          // 3 shared + 3 per valid type
-          expect(paths).toHaveLength(4 + types.length * 4);
+          // 4 shared + 3 per valid type
+          expect(paths).toHaveLength(4 + types.length * 3);
         }
       )
     );
@@ -130,7 +124,7 @@ describe("buildPaths", () => {
     );
   });
 
-  it("type-specific hooks dest doesn't nest under .kiro/hooks/<type>", () => {
+  it("no type-specific hooks paths exist", () => {
     fc.assert(
       fc.property(
         fc.array(
@@ -140,9 +134,8 @@ describe("buildPaths", () => {
         (types) => {
           const paths = buildPaths(types);
           for (const p of paths) {
-            if (p.type !== "shared" && p.src.endsWith("/hooks")) {
-              expect(p.dest).toBe(`.kiro/hooks`);
-              expect(p.ext).toEqual([".kiro.hook", ".json"]);
+            if (p.type !== "shared") {
+              expect(p.src).not.toContain("/hooks");
             }
           }
         }
@@ -206,7 +199,7 @@ describe("loadConfig", () => {
 
   it("builds paths from types", async () => {
     const config = await loadConfig({}, ["python"]);
-    expect(config.paths).toHaveLength(8);
+    expect(config.paths).toHaveLength(7);
   });
 
   it("defaults types to empty array when none provided", async () => {
