@@ -69,7 +69,7 @@ export async function copyDir(srcDir, destDir, label, ext = [".md"]) {
       updated += sub.updated;
       unchanged += sub.unchanged;
       files.push(...sub.files);
-    } else if (entry.isFile() && ext.some((e) => entry.name.endsWith(e))) {
+    } else if (entry.isFile() && (ext === null || ext.some((e) => entry.name.endsWith(e)))) {
       const equal = await filesEqual(srcPath, destPath);
       if (equal) {
         unchanged++;

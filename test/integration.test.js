@@ -57,6 +57,7 @@ async function setupFixtures() {
     "steering/code-style.md": "# Code Style\nUse consistent formatting.",
     "steering/security.md": "# Security\nNo secrets in code.",
     "skills/review/SKILL.md": "# Code Review Skill",
+    "skills/review/checklist.yaml": "checks:\n  - naming\n  - formatting",
     "hooks/lint-on-save.kiro.hook": '{"name":"Lint on Save","version":"1.0.0","when":{"type":"fileEdited","patterns":["*.ts"]},"then":{"type":"runCommand","command":"npm run lint"}}',
     "python/steering/python-rules.md": "# Python Rules\nUse type hints.",
     "python/skills/pytest/SKILL.md": "# Pytest Skill",
@@ -101,13 +102,14 @@ describe("init (integration)", () => {
     expect(await fileExists(join(projectDir, ".kiro/steering/code-style.md"))).toBe(true);
     expect(await fileExists(join(projectDir, ".kiro/steering/security.md"))).toBe(true);
     expect(await fileExists(join(projectDir, ".kiro/skills/review/SKILL.md"))).toBe(true);
+    expect(await fileExists(join(projectDir, ".kiro/skills/review/checklist.yaml"))).toBe(true);
 
     // no type-specific files
     expect(await fileExists(join(projectDir, ".kiro/steering/python/python-rules.md"))).toBe(false);
 
     const manifest = await readManifest(projectDir);
     expect(manifest).toHaveProperty("shared");
-    expect(manifest.shared).toHaveLength(4);
+    expect(manifest.shared).toHaveLength(5);
   });
 
   it("syncs shared + type-specific files", async () => {

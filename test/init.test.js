@@ -148,6 +148,19 @@ describe("copyDir", () => {
     expect(result.files[0]).toContain("lint.kiro.hook");
   });
 
+  it("copies all files when ext is null", async () => {
+    const src = join(testDir, "src");
+    const dest = join(testDir, "dest");
+    await writeTestFile(src, "SKILL.md", "# Skill");
+    await writeTestFile(src, "diagram.png", "fake-png-data");
+    await writeTestFile(src, "config.yaml", "key: value");
+    await writeTestFile(src, "notes.txt", "some notes");
+
+    const result = await copyDir(src, dest, "test", null);
+    expect(result.added).toBe(4);
+    expect(result.files).toHaveLength(4);
+  });
+
   // ─── PBT ──────────────────────────────────────────────────────────────
 
   it("added + updated + unchanged always equals files.length", async () => {

@@ -18,8 +18,8 @@ function pathsForType(type) {
 
   const paths = [
     { src: `${srcPathPrefix}steering`, dest: `.kiro/steering${destPathSuffix}`, label: `Steering (${typeLabel})`, type: typeLabel, ext: [".md"] },
-    { src: `${srcPathPrefix}skills`, dest: ".kiro/skills", label: `Skills (${typeLabel})`, type: typeLabel, ext: [".md"] },
-    { src: `${srcPathPrefix}agents`, dest: `.kiro/agents${destPathSuffix}`, label: `Custom Agents (${typeLabel})`, type: typeLabel, ext: [".md"] },
+    { src: `${srcPathPrefix}skills`, dest: ".kiro/skills", label: `Skills (${typeLabel})`, type: typeLabel, ext: null },
+    { src: `${srcPathPrefix}agents`, dest: `.kiro/agents${destPathSuffix}`, label: `Custom Agents (${typeLabel})`, type: typeLabel, ext: null },
   ];
 
   // Hooks are project-level only, not type-specific

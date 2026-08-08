@@ -15,8 +15,8 @@ describe("buildPaths", () => {
     const paths = buildPaths([]);
     expect(paths).toEqual([
       { src: "steering", dest: ".kiro/steering", label: "Steering (shared)", type: "shared", ext: [".md"] },
-      { src: "skills", dest: ".kiro/skills", label: "Skills (shared)", type: "shared", ext: [".md"] },
-      { src: "agents", dest: ".kiro/agents", label: "Custom Agents (shared)", type: "shared", ext: [".md"] },
+      { src: "skills", dest: ".kiro/skills", label: "Skills (shared)", type: "shared", ext: null },
+      { src: "agents", dest: ".kiro/agents", label: "Custom Agents (shared)", type: "shared", ext: null },
       { src: "hooks", dest: ".kiro/hooks", label: "Hooks (shared)", type: "shared", ext: [".kiro.hook", ".json"] },
     ]);
   });
@@ -37,14 +37,14 @@ describe("buildPaths", () => {
       dest: ".kiro/skills",
       label: "Skills (python)",
       type: "python",
-      ext: [".md"],
+      ext: null,
     });
     expect(paths[6]).toEqual({
       src: "python/agents",
       dest: ".kiro/agents/python",
       label: "Custom Agents (python)",
       type: "python",
-      ext: [".md"],
+      ext: null,
     });
   });
 
