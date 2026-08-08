@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Add custom agents support — sync agent definitions from `agents/` directories
+- Support new JSON hook format (`.json`) alongside existing `.kiro.hook` files
+- Hooks are now shared-only — no longer synced from type-specific directories
+- Skills and agents sync all file types (images, YAML, etc.), not just `.md`
+- Refactor path generation into `pathsForType()` helper
+
 ## 0.2.0
 
 - Add agent hooks support — sync `.kiro.hook` files from `hooks/` directories in the conventions repo
