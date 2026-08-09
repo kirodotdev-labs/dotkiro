@@ -1,6 +1,6 @@
 # dotkiro
 
-Sync your team's [Kiro](https://kiro.dev) steering files, skills, and agent hooks from a central Git repo into any project.
+Sync your team's [Kiro](https://kiro.dev) steering files, skills, agents, and hooks from a central Git repo into any project.
 
 For a deeper walkthrough of the problem and the thinking behind dotkiro, read the [blog post](BLOG.md).
 
@@ -8,7 +8,7 @@ For a deeper walkthrough of the problem and the thinking behind dotkiro, read th
 
 ## Why
 
-Steering files, skills, and agent hooks shape how Kiro writes code — your style preferences, security rules, testing conventions, automated workflows, and more. When these are consistent across projects, every developer on the team gets the same AI behavior. When they're not, you get drift: slightly different rules in every repo, outdated copies, new projects starting from scratch.
+Steering files, skills, agents, and hooks shape how Kiro writes code — your style preferences, security rules, testing conventions, specialized agent behaviors, automated workflows, and more. When these are consistent across projects, every developer on the team gets the same AI behavior. When they're not, you get drift: slightly different rules in every repo, outdated copies, new projects starting from scratch.
 
 The problem gets worse as you scale from a team to an organisation. Updating a convention means editing files across every active project. New team members don't know which version to use. Different teams end up with their own variations. There's no single source of truth for "how we use Kiro."
 
@@ -41,30 +41,35 @@ And sync:
 dotkiro init
 ```
 
-This pulls all `.md` files from the `steering/` and `skills/` directories, and all `.kiro.hook` files from the `hooks/` directory at the root of your conventions repo into `.kiro/steering/`, `.kiro/skills/`, and `.kiro/hooks/`.
+This pulls files from the `steering/`, `skills/`, `agents/`, and `hooks/` directories at the root of your conventions repo into `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, and `.kiro/hooks/`.
 
 Your conventions repo should follow this layout:
 
 ```
 your-conventions-repo/
-  steering/           ← shared, always synced
+  steering/           ← shared, always synced (.md files only)
     *.md
-  skills/             ← shared, always synced
+  skills/             ← shared, always synced (all file types)
     <skill-name>/
       SKILL.md
-  hooks/              ← shared, always synced
+  agents/             ← shared, always synced (all file types)
+    my-agent.md
+  hooks/              ← shared, always synced (.kiro.hook and .json files)
     *.kiro.hook
+    *.json
   <type>/             ← type-specific (e.g. python, cdk, platform-team)
     steering/
       *.md
     skills/
       <skill-name>/
         SKILL.md
-    hooks/
-      *.kiro.hook
+    agents/
+      my-type-agent.md
 ```
 
 Types can represent anything: languages, frameworks, teams, or environments. A type is just a named folder in your conventions repo.
+
+**Note:** Hooks are shared-only. They are not synced from type-specific directories since they are project-level automation.
 
 To layer type-specific conventions on top, add a type:
 
@@ -72,15 +77,15 @@ To layer type-specific conventions on top, add a type:
 dotkiro add python
 ```
 
-This fetches files from `python/steering/`, `python/skills/`, and `python/hooks/` in the remote repo without re-syncing the shared ones. See [Repo structure](#repo-structure) for the full layout.
+This fetches files from `python/steering/`, `python/skills/`, and `python/agents/` in the remote repo without re-syncing the shared ones. See [Repo structure](#repo-structure) for the full layout.
 
 ## Commands
 
 ### `dotkiro init [types...]`
 
-Fetches steering files, skills, and hooks from the configured remote repo and copies them into `.kiro/steering/`, `.kiro/skills/`, and `.kiro/hooks/`.
+Fetches steering files, skills, agents, and hooks from the configured remote repo and copies them into `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, and `.kiro/hooks/`.
 
-- With no types and no `types` in `.dotkirorc`, syncs only the shared conventions (files at the repo root's `steering/`, `skills/`, and `hooks/` directories).
+- With no types and no `types` in `.dotkirorc`, syncs only the shared conventions (files at the repo root's `steering/`, `skills/`, `agents/`, and `hooks/` directories).
 - With no CLI types but `types` declared in `.dotkirorc`, syncs shared plus those declared types.
 - With CLI types (e.g. `dotkiro init python cdk`), syncs shared conventions plus the specified types and saves them to `.dotkirorc`.
 - Creates a manifest at `.dotkiro-manifest.json` that tracks every file it placed, grouped by type.
@@ -159,12 +164,24 @@ dotkiro status
 graph LR
     A[Central Git Repo] -->|dotkiro init| B[.kiro/steering/]
     A -->|dotkiro init| C[.kiro/skills/]
-    A -->|dotkiro init| D[.kiro/hooks/]
+    A -->|dotkiro init| D[.kiro/agents/]
+    A -->|dotkiro init| E[.kiro/hooks/]
 ```
 
-`dotkiro init` shallow-clones your configured repo and copies `.md` files into `.kiro/steering/` and `.kiro/skills/`, and `.kiro.hook` files into `.kiro/hooks/`.
+`dotkiro init` shallow-clones your configured repo and copies files into the appropriate `.kiro/` subdirectories.
 
 Types let you layer conventions. Shared files are always synced, and each type adds its own on top.
+
+### What gets synced
+
+| Category | Extension filter | Type-specific? | Destination |
+|----------|-----------------|----------------|-------------|
+| Steering | `.md` only | Yes | `.kiro/steering/` or `.kiro/steering/<type>/` |
+| Skills | All files | Yes | `.kiro/skills/` (flattened) |
+| Agents | All files | Yes | `.kiro/agents/` or `.kiro/agents/<type>/` |
+| Hooks | `.kiro.hook`, `.json` | No (shared-only) | `.kiro/hooks/` |
+
+Skills and agents sync all file types, so you can include supporting files like images, YAML configs, or reference docs alongside them.
 
 ### The manifest
 
@@ -174,7 +191,7 @@ dotkiro creates a `.dotkiro-manifest.json` file in your project root. This is a 
 - Which files to delete when you run `dotkiro remove`
 - Which files belong to which type
 
-Files you create manually in `.kiro/steering/`, `.kiro/skills/`, or `.kiro/hooks/` are never in the manifest, so dotkiro will never touch them. Only files that came from the central repo are tracked and managed.
+Files you create manually in `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, or `.kiro/hooks/` are never in the manifest, so dotkiro will never touch them. Only files that came from the central repo are tracked and managed.
 
 The manifest reflects your local sync state and shouldn't be committed — different developers may have different types active. Use `dotkiro init --gitignore` to exclude it automatically.
 
@@ -192,22 +209,25 @@ Your central repo should look like this:
 
 ```
 my-repo/
-  steering/                    # Shared — always pulled
+  steering/                    # Shared — always pulled (.md only)
     code-style.md
     security.md
-  skills/                      # Shared — always pulled
+  skills/                      # Shared — always pulled (all files)
     code-review/
       SKILL.md
-  hooks/                       # Shared — always pulled
-    lint-on-save.kiro.hook
+      checklist.yaml
+  agents/                      # Shared — always pulled (all files)
+    review-agent.md
+  hooks/                       # Shared — always pulled (.kiro.hook + .json)
+    lint-on-save.json
   python/                      # Type-specific
     steering/
       python-rules.md
     skills/
       pytest-helper/
         SKILL.md
-    hooks/
-      run-pytest.kiro.hook
+    agents/
+      python-agent.md
 ```
 
 ### Where files end up
@@ -224,19 +244,22 @@ Running `dotkiro init python` produces:
   skills/
     code-review/
       SKILL.md                 ← from skills/
+      checklist.yaml           ← from skills/
     pytest-helper/
       SKILL.md                 ← from python/skills/
-  hooks/
-    lint-on-save.kiro.hook     ← from hooks/
+  agents/
+    review-agent.md            ← from agents/
     python/
-      run-pytest.kiro.hook     ← from python/hooks/
+      python-agent.md          ← from python/agents/
+  hooks/
+    lint-on-save.json          ← from hooks/
 ```
 
-Steering supports subfolders in Kiro, so type-specific steering goes into `.kiro/steering/<type>/`. Skills only work one level deep, so they're flattened into `.kiro/skills/` regardless of source. Hooks support nesting, so type-specific hooks go into `.kiro/hooks/<type>/`.
+Steering supports subfolders in Kiro, so type-specific steering goes into `.kiro/steering/<type>/`. Skills are flattened into `.kiro/skills/` regardless of source. Agents support nesting, so type-specific agents go into `.kiro/agents/<type>/`. Hooks are shared-only and always land in `.kiro/hooks/`.
 
 ### Local files are safe
 
-Files you create locally in `.kiro/steering/`, `.kiro/skills/`, or `.kiro/hooks/` are never touched by dotkiro. Only files tracked in the manifest are managed.
+Files you create locally in `.kiro/steering/`, `.kiro/skills/`, `.kiro/agents/`, or `.kiro/hooks/` are never touched by dotkiro. Only files tracked in the manifest are managed.
 
 ## Configuration
 
@@ -276,9 +299,7 @@ dotkiro init python --repo=https://github.com/your-org/repo.git --branch=v2
 
 **"No dotkiro manifest found. Run `dotkiro init` first."** — You ran `dotkiro update` or `dotkiro status` before initializing. Run `dotkiro init` to create the manifest.
 
-**"No .md files found in the configured paths"** — The remote repo exists but has no `.md` files in the expected `steering/` or `skills/` directories, and no `.kiro.hook` files in the expected `hooks/` directory. Check your [repo structure](#repo-structure).
-
-**"No .md files found for \<type\>"** — The type folder doesn't exist in the remote repo, or it has no `steering/`, `skills/`, or `hooks/` subdirectories with matching files.
+**"No files found in the configured paths"** — The remote repo exists but has no files in the expected directories. Check your [repo structure](#repo-structure).
 
 **"Invalid type name"** — Type names can only contain letters, numbers, hyphens, dots, and underscores.
 
