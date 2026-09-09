@@ -30,6 +30,6 @@
   ],
   "devDependencies": {
     "fast-check": "^4.6.0",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.11"
   }
 }
